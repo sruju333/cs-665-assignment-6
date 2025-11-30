@@ -1,7 +1,7 @@
 /**
  * Name: SRUJANA NIRANJANKUMAR
  * Course: CS-665 Software Designs & Patterns
- * Date: 09/22/2025
+ * Date: 11/29/2025
  * File Name: Main.java
  * Description: This class represents a fully automatic beverage vending machine.
  * It displays a menu of available drinks, brews the selected beverage, allows the addition of condiments,
@@ -11,6 +11,10 @@
  */
 
 package edu.bu.met.cs665;
+
+import edu.bu.met.cs665.condiment.Condiments;
+import edu.bu.met.cs665.utilities.Unit;
+import edu.bu.met.cs665.factory.BeverageFactory;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -55,67 +59,87 @@ public class Main {
   }
 
   /**
-   * This method handles taking orders for beverages available for brewing.
-   * It calculates the base price of each beverage using its corresponding object,
-   * adds the cost of condiments based on the number of units added, displays the
-   * final price to the user, and continues to accept orders until the user chooses to exit.
-   * @return void
+   * Handles the complete beverage ordering workflow.
+   * This method repeatedly prompts the user to select a beverage, uses the {@link BeverageFactory} to
+   * create the appropriate beverage object, and invokes its brewing process. It then collects the user's
+   * chosen condiment units, applies them to the beverage, and displays a final order summary including the
+   * total cost. The loop continues until the user enters "exit".
    */
-  public static void takeOrder(){
-    Scanner scanner = new Scanner(System.in);
-    while(true){
-      System.out.println("What would you like to drink? Type exit to leave...");
-      String beverage = scanner.nextLine();
+  public static void takeOrder() {
+      Scanner scanner = new Scanner(System.in);
 
-      if(beverage.equals("exit")){
-        break;
+      while (true) {
+          String beverageName = getBeverageChoice(scanner);
+
+          if (beverageName.equalsIgnoreCase("exit")) {
+              break;
+          }
+
+          Beverage beverageObj = BeverageFactory.create(beverageName);
+          if (beverageObj == null) {
+              System.out.println("Invalid beverage");
+              continue;
+          }
+
+          beverageObj.brew();
+
+          Condiments c = getCondiments(scanner);
+          beverageObj.addMilk(c.getMilk());
+          beverageObj.addSugar(c.getSugar());
+
+          printOrderSummary(beverageName, beverageObj);
       }
-
-      Beverage beverageObj = null;
-
-      switch (beverage.toLowerCase()){
-        case "espresso":
-          beverageObj = new Espresso();
-          break;
-        case "americano":
-          beverageObj = new Americano();
-          break;
-        case "latte":
-          beverageObj = new Latte();
-          break;
-        case "macchiato":
-          beverageObj = new Macchiato();
-          break;
-        case "black tea":
-          beverageObj = new BlackTea();
-          break;
-        case "green tea":
-          beverageObj = new GreenTea();
-          break;
-        case "yellow tea":
-          beverageObj = new YellowTea();
-          break;
-        default:
-          System.out.println("Invalid beverage");
-          continue; // Just restart the loop
-      }
-
-      beverageObj.brew();
-
-      System.out.println("Add milk or sugar? Enter 0-3 units");
-      System.out.println("Milk units - ");
-      Integer milk = scanner.nextInt();
-      System.out.println("Sugar units - ");
-      Integer sugar = scanner.nextInt();
-      scanner.nextLine();
-
-      beverageObj.addMilk(milk);
-      beverageObj.addSugar(sugar);
-
-      System.out.println("Here is your " + beverage.toUpperCase() +
-              "\nYour total cost is: " + beverageObj.getBeveragePrice());
-    }
   }
 
+    /**
+     * Prompts the user to choose a beverage from the available options.
+     * Reads the user's input and returns the entered beverage name.
+     * If the user types "exit", this signals the ordering loop to stop.
+     *
+     * @param scanner the input scanner for user interaction
+     * @return the beverage name entered by the user
+     */
+    private static String getBeverageChoice(Scanner scanner) {
+        System.out.println("What would you like to drink? Type exit to leave...");
+        return scanner.nextLine();
+    }
+
+    /**
+     * Collects the number of milk and sugar units the user wants to add to the beverage.
+     * Prompts the user for 0–3 units of each condiment and returns a
+     * {@link Condiments} object containing the chosen quantities.
+     *
+     * @param scanner the input scanner for user interaction
+     * @return a Condiments object holding the milk and sugar units
+     */
+    private static Condiments getCondiments(Scanner scanner) {
+        System.out.println("Add milk or sugar? Enter 0-3 units");
+
+        System.out.print("Milk units - ");
+        Integer milkUnits = scanner.nextInt();
+
+        System.out.print("Sugar units - ");
+        Integer sugarUnits = scanner.nextInt();
+
+        scanner.nextLine();  // clear buffer
+
+        Unit milk = new Unit(milkUnits);
+        Unit sugar = new Unit(sugarUnits);
+
+        return new Condiments(milk, sugar);
+    }
+
+    /**
+     * Displays the final summary of the user's order.
+     * Shows the beverage name in uppercase and the total calculated price,
+     * including the base beverage cost and any added condiments.
+     *
+     * @param beverageName the name of the beverage ordered
+     * @param beverage the beverage object containing the final price
+     */
+    private static void printOrderSummary(String beverageName, Beverage beverage) {
+        System.out.println("Here is your " + beverageName.toUpperCase() +
+                "\nYour total cost is: " + beverage.getBeveragePrice());
+    }
 
 }
